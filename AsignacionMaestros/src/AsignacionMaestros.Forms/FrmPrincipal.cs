@@ -14,56 +14,123 @@ public sealed class FrmPrincipal : Form
     private static readonly Color ColTexto = Color.FromArgb(35, 55, 80);
     private static readonly Color ColSeleccion = Color.FromArgb(255, 248, 220);
 
+    // Color personalizado al seleccionar o pasar el mouse por el menú lateral
+    private static readonly Color ColMenuSeleccion = Color.FromArgb(150, 185, 225);
+
+    // ---------- 4 Paneles principales (adaptables al redimensionar) ----------
+    private readonly Panel _pnlBotones = new()
+    {
+        Dock = DockStyle.Top,
+        AutoSize = true,
+        AutoSizeMode = AutoSizeMode.GrowAndShrink,
+        MinimumSize = new Size(0, 68),
+        BackColor = ColFondo,
+        Padding = new Padding(10, 8, 10, 10)
+    };
+
+    private readonly Panel _pnlFiltros = new()
+    {
+        Dock = DockStyle.Top,
+        AutoSize = true,
+        AutoSizeMode = AutoSizeMode.GrowAndShrink,
+        MinimumSize = new Size(0, 112),
+        BackColor = Color.FromArgb(236, 243, 250),
+        Padding = new Padding(14, 10, 14, 14)
+    };
+
+    private readonly Panel _pnlResumen = new()
+    {
+        Dock = DockStyle.Bottom,
+        Height = 125,
+        MinimumSize = new Size(0, 125),
+        BackColor = Color.White,
+        Padding = new Padding(15, 10, 15, 14)
+    };
+
+    private readonly Panel _pnlTarjetas = new()
+    {
+        Dock = DockStyle.Fill,
+        BackColor = ColAreaTarjetas,
+        Padding = new Padding(10)
+    };
+
+    // ---------- Menú lateral desplegable con Hover y Timer ----------
+    private readonly MenuStrip _menuLateral = new()
+    {
+        Dock = DockStyle.Left,
+        LayoutStyle = ToolStripLayoutStyle.VerticalStackWithOverflow,
+        AutoSize = false,
+        Width = 60,
+        BackColor = ColLateral,
+        Padding = new Padding(8, 18, 8, 8),
+        Font = new Font("Segoe UI", 10f, FontStyle.Bold),
+        ForeColor = ColTexto,
+        ShowItemToolTips = true
+    };
+    private readonly System.Windows.Forms.Timer _timerMenu = new() { Interval = 16 };
+    private bool _deseadoExpandido = false;
+    private const int AnchoMenuAbierto = 250;
+    private const int AnchoMenuCerrado = 60;
+    private const int VelocidadDeslizamiento = 35;
+
+    private ToolStripMenuItem _menuMaestros = null!;
+    private ToolStripMenuItem _menuRegistros = null!;
+
     // ---------- Controles de Periodo y Filtros ----------
-    private readonly ComboBox _cmbPeriodo = CrearComboFiltro(135);
-    private readonly ComboBox _cmbFiltroMaestro = CrearComboFiltro(200);
-    private readonly ComboBox _cmbFiltroMateria = CrearComboFiltro(185);
-    private readonly ComboBox _cmbFiltroPaquete = CrearComboFiltro(85);
-    private readonly ComboBox _cmbFiltroHora = CrearComboFiltro(85);
-    private readonly ComboBox _cmbFiltroEstado = CrearComboFiltro(110);
+    private readonly ComboBox _cmbPeriodo = CrearComboFiltro(155);
+    private readonly ComboBox _cmbFiltroMaestro = CrearComboFiltro(225);
+    private readonly ComboBox _cmbFiltroMateria = CrearComboFiltro(205);
+    private readonly ComboBox _cmbFiltroPaquete = CrearComboFiltro(105);
+    private readonly ComboBox _cmbFiltroHora = CrearComboFiltro(105);
+    private readonly ComboBox _cmbFiltroEstado = CrearComboFiltro(125);
     private readonly Button _btnLimpiarFiltros = new()
     {
         Text = "✖ Limpiar filtros",
         AutoSize = true,
-        Height = 27,
+        MinimumSize = new Size(135, 32),
         BackColor = Color.White,
         ForeColor = ColTexto,
         FlatStyle = FlatStyle.Flat,
         Font = new Font("Segoe UI", 9f, FontStyle.Bold),
-        Margin = new Padding(4, 2, 0, 4),
+        Margin = new Padding(4, 4, 0, 8),
         Cursor = Cursors.Hand,
     };
 
-    // Botones superiores (de colores)
-    private readonly Button _btnAsignar = Boton("Asignar automáticamente", Color.FromArgb(224, 181, 101));
-    private readonly Button _btnReoptimizar = Boton("Reoptimizar todo", Color.FromArgb(91, 181, 154));
-    private readonly Button _btnCambiar = Boton("Asignar maestro", Color.FromArgb(91, 127, 163));
-    private readonly Button _btnLimpiar = Boton("Reiniciar todo", Color.FromArgb(229, 83, 75));
-    private readonly Button _btnRecargar = Boton("Recarga", Color.FromArgb(122, 122, 122));
+    // ---------- Botones superiores con Emojis y Letra Blanca ----------
+    private readonly Button _btnAsignar = Boton("⚡", "Asignar automáticamente", Color.FromArgb(224, 181, 101));
+    private readonly Button _btnReoptimizar = Boton("🔄", "Reoptimizar todo", Color.FromArgb(91, 181, 154));
+    private readonly Button _btnCambiar = Boton("👤", "Asignar maestro", Color.FromArgb(91, 127, 163));
+    private readonly Button _btnLimpiar = Boton("🗑", "Reiniciar todo", Color.FromArgb(229, 83, 75));
+    private readonly Button _btnRecargar = Boton("🔃", "Recarga", Color.FromArgb(122, 122, 122));
 
-    // Botones de la barra lateral
-    private readonly Button _btnVerMaestros = BotonLateral("👤  Ver maestros");
-    private readonly Button _btnEditar = BotonLateral("✏  Editar registro");
+    private FlowLayoutPanel? _flowBotones;
+    private FlowLayoutPanel? _flowFiltros;
 
-    // Totales
+    // ---------- Totales ----------
     private readonly Label _lblTotal = Cifra();
     private readonly Label _lblAsignados = Cifra();
     private readonly Label _lblPendientes = Cifra();
 
-    private readonly FlowLayoutPanel _tarjetas = new()
+    private readonly FlowLayoutPanel _flowTarjetas = new()
     {
         Dock = DockStyle.Fill,
         AutoScroll = true,
         WrapContents = true,
-        Padding = new Padding(10),
         BackColor = ColAreaTarjetas,
     };
-    private readonly ToolTip _tip = new() { InitialDelay = 200 };
+    private readonly ToolTip _tip = new()
+    {
+        InitialDelay = 120,
+        ReshowDelay = 80,
+        AutoPopDelay = 12000
+    };
 
     private List<Slot> _slots = new();
     private List<Maestro> _maestros = new();
     private bool _cargando;
     private int? _idSeleccionado;
+
+    private sealed record InfoBoton(string Emoji, string TextoCompleto);
 
     private sealed record FiltroMaestroItem(int? Id, string Texto)
     {
@@ -74,96 +141,53 @@ public sealed class FrmPrincipal : Form
     {
         _repo = repo;
         Text = "Asignación de maestros";
-        Size = new Size(1280, 760);
-        MinimumSize = new Size(980, 580);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        Size = new Size(1710, 1500);
+        MinimumSize = new Size(1024, 620);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = ColFondo;
         Font = new Font("Segoe UI", 10f);
         _btnCambiar.Enabled = false;
+        _btnCambiar.ForeColor = Color.White;
         _btnLimpiarFiltros.FlatAppearance.BorderColor = Color.FromArgb(180, 195, 210);
 
-        // ----- Barra lateral -----
-        var lateral = new FlowLayoutPanel
+        // Aplicar renderizador personalizado para cambiar el color al seleccionar en el menú
+        _menuLateral.Renderer = new MenuColorRenderer(ColMenuSeleccion);
+
+        ConfigurarMenuLateral();
+        ConfigurarPanelBotones();
+        ConfigurarPanelFiltros();
+        ConfigurarPanelTarjetas();
+        ConfigurarPanelResumen();
+
+        // Orden de acoplamiento (Dock): Fill -> Bottom -> Top -> Left
+        Controls.Add(_pnlTarjetas);
+        Controls.Add(_pnlResumen);
+        Controls.Add(_pnlFiltros);
+        Controls.Add(_pnlBotones);
+        Controls.Add(_menuLateral);
+        MainMenuStrip = _menuLateral;
+
+        // ----- Eventos generales -----
+        Load += (_, _) =>
         {
-            Dock = DockStyle.Left,
-            Width = 205,
-            BackColor = ColLateral,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            Padding = new Padding(10, 20, 10, 10),
+            CargarPeriodos();
+            ActualizarBotonesResponsivos();
+            AjustarFiltrosResponsivos();
         };
-        lateral.Controls.Add(_btnVerMaestros);
-        lateral.Controls.Add(_btnEditar);
-
-        // ----- Parte superior: botones + dos filas fijas de filtros -----
-        var botones = new FlowLayoutPanel
+        Shown += (_, _) =>
         {
-            Dock = DockStyle.Top,
-            Height = 48,
-            Padding = new Padding(10, 8, 10, 0),
-            WrapContents = false,
+            ActualizarBotonesResponsivos();
+            AjustarFiltrosResponsivos();
         };
-        botones.Controls.AddRange(new Control[] { _btnAsignar, _btnReoptimizar, _btnCambiar, _btnLimpiar, _btnRecargar });
-
-        var filaFiltros1 = new FlowLayoutPanel
+        Resize += (_, _) =>
         {
-            Dock = DockStyle.Top,
-            Height = 38,
-            Padding = new Padding(10, 4, 10, 0),
-            WrapContents = false,
+            _flowTarjetas.PerformLayout();
+            ActualizarBotonesResponsivos();
+            AjustarFiltrosResponsivos();
         };
-        AgregarCampoFiltro(filaFiltros1, "Periodo:", _cmbPeriodo);
-        AgregarSeparador(filaFiltros1);
-        AgregarCampoFiltro(filaFiltros1, "Maestro:", _cmbFiltroMaestro);
-        AgregarCampoFiltro(filaFiltros1, "Materia:", _cmbFiltroMateria);
-
-        var filaFiltros2 = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 40,
-            Padding = new Padding(10, 4, 10, 4),
-            WrapContents = false,
-        };
-        AgregarCampoFiltro(filaFiltros2, "Paquete:", _cmbFiltroPaquete);
-        AgregarCampoFiltro(filaFiltros2, "Hora:", _cmbFiltroHora);
-        AgregarCampoFiltro(filaFiltros2, "Estado:", _cmbFiltroEstado);
-        filaFiltros2.Controls.Add(_btnLimpiarFiltros);
-
-        var superior = new Panel
-        {
-            Dock = DockStyle.Top,
-            Height = 130,
-        };
-        // En paneles con Dock = Top, el último agregado queda más arriba
-        superior.Controls.Add(filaFiltros2);
-        superior.Controls.Add(filaFiltros1);
-        superior.Controls.Add(botones);
-
-        // ----- Parte inferior: totales -----
-        var totales = new TableLayoutPanel
-        {
-            Dock = DockStyle.Bottom,
-            Height = 78,
-            ColumnCount = 3,
-            BackColor = Color.White,
-            Padding = new Padding(10),
-        };
-        for (var i = 0; i < 3; i++) totales.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
-        totales.Controls.Add(BloqueTotal("Slots mostrados", _lblTotal), 0, 0);
-        totales.Controls.Add(BloqueTotal("Asignados", _lblAsignados), 1, 0);
-        totales.Controls.Add(BloqueTotal("Pendientes", _lblPendientes), 2, 0);
-
-        // El orden importa: el último en agregarse se acomoda primero
-        Controls.Add(_tarjetas);
-        Controls.Add(totales);
-        Controls.Add(superior);
-        Controls.Add(lateral);
-
-        // ----- Eventos -----
-        Load += (_, _) => CargarPeriodos();
         _cmbPeriodo.SelectedIndexChanged += (_, _) => { if (!_cargando) Recargar(); };
 
-        // Eventos de filtrado en tiempo real
         _cmbFiltroMaestro.SelectedIndexChanged += (_, _) => { if (!_cargando) MostrarSlots(); };
         _cmbFiltroMateria.SelectedIndexChanged += (_, _) => { if (!_cargando) MostrarSlots(); };
         _cmbFiltroPaquete.SelectedIndexChanged += (_, _) => { if (!_cargando) MostrarSlots(); };
@@ -175,9 +199,226 @@ public sealed class FrmPrincipal : Form
         _btnAsignar.Click += (_, _) => Ejecutar(ModoAsignacion.Conservador);
         _btnReoptimizar.Click += (_, _) => Ejecutar(ModoAsignacion.Reoptimizar);
         _btnCambiar.Click += (_, _) => CambiarManual();
-        _btnEditar.Click += (_, _) => CambiarManual();
-        _btnVerMaestros.Click += (_, _) => VerDisponibilidad();
         _btnLimpiar.Click += (_, _) => Limpiar();
+
+        _btnCambiar.EnabledChanged += (_, _) => _btnCambiar.ForeColor = Color.White;
+
+        // ----- Eventos de Hover y Timer para el menú lateral -----
+        _menuLateral.MouseEnter += (_, _) => ExpandirMenu();
+        _menuLateral.MouseLeave += (_, _) => EvaluarCierreMenu();
+
+        _timerMenu.Tick += (_, _) =>
+        {
+            if (_deseadoExpandido)
+            {
+                if (_menuLateral.Width < AnchoMenuAbierto)
+                {
+                    int nuevoAncho = Math.Min(AnchoMenuAbierto, _menuLateral.Width + VelocidadDeslizamiento);
+                    ActualizarAnchoYTextosMenu(nuevoAncho, nuevoAncho >= AnchoMenuAbierto - 40);
+                }
+                else
+                {
+                    ActualizarAnchoYTextosMenu(AnchoMenuAbierto, true);
+                    _timerMenu.Stop();
+                }
+            }
+            else
+            {
+                if (_menuLateral.Width > AnchoMenuCerrado)
+                {
+                    int nuevoAncho = Math.Max(AnchoMenuCerrado, _menuLateral.Width - VelocidadDeslizamiento);
+                    ActualizarAnchoYTextosMenu(nuevoAncho, false);
+                }
+                else
+                {
+                    ActualizarAnchoYTextosMenu(AnchoMenuCerrado, false);
+                    _timerMenu.Stop();
+                }
+            }
+        };
+    }
+
+    // ---------- Control de animación Hover del MenuStrip ----------
+    private void ExpandirMenu()
+    {
+        if (_deseadoExpandido && _menuLateral.Width >= AnchoMenuAbierto) return;
+        _deseadoExpandido = true;
+        _timerMenu.Start();
+    }
+
+    private void EvaluarCierreMenu()
+    {
+        if (_menuMaestros.DropDown.Visible || _menuRegistros.DropDown.Visible)
+            return;
+
+        var posLocal = _menuLateral.PointToClient(Cursor.Position);
+        if (!_menuLateral.ClientRectangle.Contains(posLocal))
+        {
+            _deseadoExpandido = false;
+            _timerMenu.Start();
+        }
+    }
+
+    private void ActualizarAnchoYTextosMenu(int anchoActual, bool mostrarTexto)
+    {
+        _menuLateral.SuspendLayout();
+        _menuLateral.Width = anchoActual;
+        int anchoItem = Math.Max(44, anchoActual - 16);
+
+        foreach (ToolStripItem item in _menuLateral.Items)
+            item.Width = anchoItem;
+
+        string textoMaestros = mostrarTexto ? "👤  Maestros  ▾" : "👤";
+        string textoRegistros = mostrarTexto ? "✏  Registros  ▾" : "✏";
+        if (_menuMaestros.Text != textoMaestros) _menuMaestros.Text = textoMaestros;
+        if (_menuRegistros.Text != textoRegistros) _menuRegistros.Text = textoRegistros;
+        _menuLateral.ResumeLayout(false);
+    }
+
+    // ---------- Botones superiores (siempre grandes con texto completo) ----------
+    private void ActualizarBotonesResponsivos()
+    {
+        if (_flowBotones is null) return;
+
+        var botones = new[] { _btnAsignar, _btnReoptimizar, _btnCambiar, _btnLimpiar, _btnRecargar };
+        int anchoDisponible = Math.Max(200, _pnlBotones.ClientSize.Width - _pnlBotones.Padding.Horizontal);
+
+        _flowBotones.SuspendLayout();
+        _flowBotones.MaximumSize = new Size(anchoDisponible, 0);
+        foreach (var btn in botones)
+        {
+            if (btn.Tag is not InfoBoton info) continue;
+
+            btn.AutoSize = true;
+            btn.MinimumSize = new Size(155, 42);
+            btn.MaximumSize = Size.Empty;
+            btn.Text = $"{info.Emoji}  {info.TextoCompleto}";
+            _tip.SetToolTip(btn, info.TextoCompleto);
+            btn.ForeColor = Color.White;
+        }
+        _flowBotones.ResumeLayout();
+    }
+
+    // ---------- Filtros adaptativos al ancho disponible ----------
+    private void AjustarFiltrosResponsivos()
+    {
+        if (_flowFiltros is null) return;
+
+        int anchoDisponible = Math.Max(0, _pnlFiltros.ClientSize.Width - _pnlFiltros.Padding.Horizontal);
+        int anchoExtra = Math.Max(0, (anchoDisponible - 1150) / 3);
+        int extraLimitado = Math.Min(anchoExtra, 90);
+
+        _flowFiltros.SuspendLayout();
+        _flowFiltros.MaximumSize = new Size(Math.Max(200, anchoDisponible), 0);
+        _cmbPeriodo.Width = 155 + Math.Min(extraLimitado / 2, 40);
+        _cmbFiltroMaestro.Width = 225 + extraLimitado;
+        _cmbFiltroMateria.Width = 205 + extraLimitado;
+        _cmbFiltroPaquete.Width = 105 + Math.Min(extraLimitado / 3, 25);
+        _cmbFiltroHora.Width = 105 + Math.Min(extraLimitado / 3, 25);
+        _cmbFiltroEstado.Width = 125 + Math.Min(extraLimitado / 3, 30);
+        _flowFiltros.ResumeLayout();
+    }
+
+    // ---------- Configuración de cada Panel y MenuStrip ----------
+    private void ConfigurarMenuLateral()
+    {
+        _menuMaestros = new ToolStripMenuItem("👤")
+        {
+            AutoSize = false,
+            Size = new Size(44, 42),
+            BackColor = Color.Transparent,
+            ForeColor = ColTexto,
+            Margin = new Padding(0, 15, 0, 15),
+            TextAlign = ContentAlignment.MiddleLeft
+        };
+        var subVerMaestros = new ToolStripMenuItem("📋  Ver disponibilidad", null, (_, _) => VerDisponibilidad());
+        _menuMaestros.DropDownItems.Add(subVerMaestros);
+        _menuMaestros.MouseEnter += (_, _) => ExpandirMenu();
+        _menuMaestros.DropDownClosed += (_, _) => EvaluarCierreMenu();
+
+        _menuRegistros = new ToolStripMenuItem("✏")
+        {
+            AutoSize = false,
+            Size = new Size(44, 42),
+            BackColor = Color.Transparent,
+            ForeColor = ColTexto,
+            Margin = new Padding(0, 15, 0, 15),
+            TextAlign = ContentAlignment.MiddleLeft
+        };
+        var subEditarRegistro = new ToolStripMenuItem("🔄  Editar registro seleccionado", null, (_, _) => CambiarManual());
+        var subReiniciarTodo = new ToolStripMenuItem("🗑  Reiniciar periodo", null, (_, _) => Limpiar());
+        _menuRegistros.DropDownItems.Add(subEditarRegistro);
+        _menuRegistros.DropDownItems.Add(new ToolStripSeparator());
+        _menuRegistros.DropDownItems.Add(subReiniciarTodo);
+        _menuRegistros.MouseEnter += (_, _) => ExpandirMenu();
+        _menuRegistros.DropDownClosed += (_, _) => EvaluarCierreMenu();
+
+        _menuLateral.Items.Add(_menuMaestros);
+        _menuLateral.Items.Add(_menuRegistros);
+    }
+
+    private void ConfigurarPanelBotones()
+    {
+        _flowBotones = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            AutoScroll = false
+        };
+        _flowBotones.SizeChanged += (_, _) => ActualizarBotonesResponsivos();
+        _flowBotones.Controls.AddRange(new Control[] { _btnAsignar, _btnReoptimizar, _btnCambiar, _btnLimpiar, _btnRecargar });
+        _pnlBotones.Controls.Clear();
+        _pnlBotones.Controls.Add(_flowBotones);
+        ActualizarBotonesResponsivos();
+    }
+
+    private void ConfigurarPanelFiltros()
+    {
+        _flowFiltros = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            AutoScroll = false
+        };
+        _flowFiltros.SizeChanged += (_, _) => AjustarFiltrosResponsivos();
+
+        _flowFiltros.Controls.Add(CrearGrupoFiltro("Periodo:", _cmbPeriodo));
+        _flowFiltros.Controls.Add(CrearSeparadorFiltro());
+        _flowFiltros.Controls.Add(CrearGrupoFiltro("Maestro:", _cmbFiltroMaestro));
+        _flowFiltros.Controls.Add(CrearGrupoFiltro("Materia:", _cmbFiltroMateria));
+        _flowFiltros.Controls.Add(CrearGrupoFiltro("Paquete:", _cmbFiltroPaquete));
+        _flowFiltros.Controls.Add(CrearGrupoFiltro("Hora:", _cmbFiltroHora));
+        _flowFiltros.Controls.Add(CrearGrupoFiltro("Estado:", _cmbFiltroEstado));
+        _flowFiltros.Controls.Add(_btnLimpiarFiltros);
+
+        _pnlFiltros.Controls.Clear();
+        _pnlFiltros.Controls.Add(_flowFiltros);
+        AjustarFiltrosResponsivos();
+    }
+
+    private void ConfigurarPanelTarjetas()
+    {
+        _pnlTarjetas.Controls.Add(_flowTarjetas);
+    }
+
+    private void ConfigurarPanelResumen()
+    {
+        var tablaTotales = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            BackColor = Color.White,
+        };
+        for (var i = 0; i < 3; i++)
+            tablaTotales.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
+
+        tablaTotales.Controls.Add(BloqueTotal("Slots mostrados", _lblTotal), 0, 0);
+        tablaTotales.Controls.Add(BloqueTotal("Asignados", _lblAsignados), 1, 0);
+        tablaTotales.Controls.Add(BloqueTotal("Pendientes", _lblPendientes), 2, 0);
+
+        _pnlResumen.Controls.Add(tablaTotales);
     }
 
     private PeriodoItem? PeriodoActual => _cmbPeriodo.SelectedItem as PeriodoItem;
@@ -188,82 +429,86 @@ public sealed class FrmPrincipal : Form
         DropDownStyle = ComboBoxStyle.DropDownList,
         Width = ancho,
         Font = new Font("Segoe UI", 9.5f),
-        Margin = new Padding(0, 2, 10, 4)
+        Margin = new Padding(0, 2, 0, 2)
     };
 
-    private static void AgregarCampoFiltro(FlowLayoutPanel panel, string etiqueta, ComboBox combo)
+    private static FlowLayoutPanel CrearGrupoFiltro(string etiqueta, ComboBox combo)
     {
-        panel.Controls.Add(new Label
+        var grupo = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = false,
+            Margin = new Padding(0, 4, 18, 8)
+        };
+
+        grupo.Controls.Add(new Label
         {
             Text = etiqueta,
             AutoSize = true,
-            Margin = new Padding(0, 6, 4, 4),
+            Margin = new Padding(0, 6, 6, 0),
             ForeColor = ColTexto,
             Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
         });
-        panel.Controls.Add(combo);
+
+        grupo.Controls.Add(combo);
+        return grupo;
     }
 
-    private static void AgregarSeparador(FlowLayoutPanel panel)
+    private static Label CrearSeparadorFiltro() => new()
     {
-        panel.Controls.Add(new Label
-        {
-            Text = "|",
-            AutoSize = true,
-            Margin = new Padding(0, 5, 8, 4),
-            ForeColor = Color.FromArgb(150, 170, 190),
-            Font = new Font("Segoe UI", 11f)
-        });
-    }
+        Text = "|",
+        AutoSize = true,
+        Margin = new Padding(0, 9, 14, 8),
+        ForeColor = Color.FromArgb(150, 170, 190),
+        Font = new Font("Segoe UI", 11f)
+    };
 
-    private static Button Boton(string texto, Color color)
+    private static Button Boton(string emoji, string textoCompleto, Color color)
     {
         var b = new Button
         {
-            Text = texto,
+            Text = $"{emoji}  {textoCompleto}",
+            Tag = new InfoBoton(emoji, textoCompleto),
             AutoSize = true,
-            MinimumSize = new Size(155, 36),
+            MinimumSize = new Size(155, 42),
             BackColor = color,
             ForeColor = Color.White,
             FlatStyle = FlatStyle.Flat,
             Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-            Margin = new Padding(0, 0, 12, 4),
+            Margin = new Padding(10, 6, 10, 6),
             Cursor = Cursors.Hand,
         };
         b.FlatAppearance.BorderSize = 0;
         return b;
     }
 
-    private static Button BotonLateral(string texto)
-    {
-        var b = new Button
-        {
-            Text = texto,
-            Size = new Size(180, 42),
-            BackColor = Color.White,
-            ForeColor = ColTexto,
-            FlatStyle = FlatStyle.Flat,
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(8, 0, 0, 0),
-            Margin = new Padding(0, 0, 0, 12),
-            Cursor = Cursors.Hand,
-        };
-        b.FlatAppearance.BorderColor = Color.FromArgb(200, 210, 222);
-        return b;
-    }
-
     private static Label Cifra() => new()
     {
         AutoSize = true,
-        Font = new Font("Segoe UI", 16f, FontStyle.Bold),
+        Font = new Font("Segoe UI", 14f, FontStyle.Bold),
         ForeColor = ColTexto,
         Text = "0",
+        Margin = new Padding(0, 4, 0, 6)
     };
 
     private static Control BloqueTotal(string titulo, Label cifra)
     {
-        var p = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
-        p.Controls.Add(new Label { Text = titulo, AutoSize = true, ForeColor = ColTexto });
+        var p = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            Padding = new Padding(0, 4, 0, 8)
+        };
+        p.Controls.Add(new Label
+        {
+            Text = titulo,
+            AutoSize = true,
+            ForeColor = ColTexto,
+            Font = new Font("Segoe UI", 9.5f),
+            Margin = new Padding(0, 0, 0, 2)
+        });
         p.Controls.Add(cifra);
         return p;
     }
@@ -273,66 +518,95 @@ public sealed class FrmPrincipal : Form
     {
         var card = new Panel
         {
-            Size = new Size(280, 190),
+            Size = new Size(356, 285),
             Margin = new Padding(10),
             BackColor = Color.White,
             BorderStyle = BorderStyle.FixedSingle,
             Tag = s.Id,
         };
 
-        card.Controls.Add(new Label
+        var lblHora = new Label
         {
             Text = $"🕗  {s.Hora}",
-            Location = new Point(10, 8),
-            AutoSize = true,
-            Font = new Font("Segoe UI", 15f, FontStyle.Bold),
+            Location = new Point(14, 12),
+            Size = new Size(326, 46),
+            TextAlign = ContentAlignment.MiddleLeft,
+            Font = new Font("Segoe UI", 12.5f, FontStyle.Bold),
             ForeColor = ColTexto,
-        });
-        Fila(card, "Paquete", $"{s.Paquete}", 52);
-        Fila(card, "Materia", $"{s.Materia}", 80);
-        Fila(card, "Maestro", s.IdMaestro is null ? "Pendiente" : NombreMaestro(s.IdMaestro), 108);
+        };
+        card.Controls.Add(lblHora);
 
-        var (texto, fondo, letra) = s.Estado switch
+        Fila(card, "Paquete", $"{s.Paquete}", 68);
+        Fila(card, "Materia", $"{s.Materia}", 108);
+        Fila(card, "Maestro", s.IdMaestro is null ? "Pendiente" : NombreMaestro(s.IdMaestro), 148);
+
+        var lblEstado = new Label
+        {
+            Text = "Estado",
+            Location = new Point(14, 200),
+            Size = new Size(112, 34),
+            TextAlign = ContentAlignment.MiddleLeft,
+            Font = new Font("Segoe UI", 9.5f),
+            ForeColor = ColTexto,
+        };
+        card.Controls.Add(lblEstado);
+
+        var (textoEstado, fondoEstado, letraEstado) = s.Estado switch
         {
             EstadoSlot.Asignado => ("✔ Asignado", Color.FromArgb(102, 204, 110), Color.Black),
             EstadoSlot.Fijo => ("📌 Fijo", Color.FromArgb(150, 185, 225), Color.Black),
             _ => ("⏳ Pendiente", Color.FromArgb(224, 181, 101), Color.Black),
         };
-        card.Controls.Add(new Label { Text = "Estado", Location = new Point(10, 142), AutoSize = true, ForeColor = ColTexto });
+
         var pill = new Label
         {
-            Text = texto,
-            Location = new Point(95, 138),
-            Size = new Size(120, 28),
+            Text = textoEstado,
+            Location = new Point(130, 198),
+            Size = new Size(165, 36),
             TextAlign = ContentAlignment.MiddleCenter,
-            BackColor = fondo,
-            ForeColor = letra,
+            BackColor = fondoEstado,
+            ForeColor = letraEstado,
             Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+            Cursor = s.Estado == EstadoSlot.Pendiente ? Cursors.Hand : Cursors.Default
         };
         card.Controls.Add(pill);
 
-        if (!string.IsNullOrWhiteSpace(s.Motivo))
+        if (s.Estado == EstadoSlot.Pendiente)
         {
-            _tip.SetToolTip(pill, "Motivo: " + s.Motivo);
-            _tip.SetToolTip(card, "Motivo: " + s.Motivo);
+            string avisoMotivo = !string.IsNullOrWhiteSpace(s.Motivo)
+                ? $"Motivo: {s.Motivo}"
+                : "Motivo: Sin motivo especificado en la base de datos.";
+            _tip.SetToolTip(pill, avisoMotivo);
         }
 
         ConectarClics(card, s.Id);
         return card;
     }
 
-    private static void Fila(Panel card, string titulo, string valor, int y)
+    private void Fila(Panel card, string titulo, string valor, int y)
     {
-        card.Controls.Add(new Label { Text = titulo, Location = new Point(10, y), AutoSize = true, ForeColor = ColTexto });
         card.Controls.Add(new Label
         {
-            Text = valor,
-            Location = new Point(95, y),
-            Size = new Size(175, 24),
-            AutoEllipsis = true,
-            Font = new Font("Segoe UI", 10f, FontStyle.Bold),
-            ForeColor = Color.Black,
+            Text = titulo,
+            Location = new Point(14, y),
+            Size = new Size(112, 32),
+            TextAlign = ContentAlignment.MiddleLeft,
+            Font = new Font("Segoe UI", 9.5f),
+            ForeColor = ColTexto,
         });
+
+        var lblValor = new Label
+        {
+            Text = valor,
+            Location = new Point(130, y),
+            Size = new Size(210, 32),
+            TextAlign = ContentAlignment.MiddleLeft,
+            AutoEllipsis = true,
+            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+            ForeColor = Color.Black,
+        };
+        _tip.SetToolTip(lblValor, valor);
+        card.Controls.Add(lblValor);
     }
 
     private void ConectarClics(Control c, int idSlot)
@@ -345,7 +619,7 @@ public sealed class FrmPrincipal : Form
     private void Seleccionar(int idSlot)
     {
         _idSeleccionado = idSlot;
-        foreach (Control c in _tarjetas.Controls)
+        foreach (Control c in _flowTarjetas.Controls)
             c.BackColor = c.Tag is int id && id == idSlot ? ColSeleccion : Color.White;
         _btnCambiar.Enabled = true;
     }
@@ -477,11 +751,11 @@ public sealed class FrmPrincipal : Form
     {
         var visibles = ObtenerSlotsFiltrados();
 
-        _tarjetas.SuspendLayout();
-        foreach (var c in _tarjetas.Controls.Cast<Control>().ToList()) c.Dispose();
-        _tarjetas.Controls.Clear();
-        foreach (var s in visibles) _tarjetas.Controls.Add(CrearTarjeta(s));
-        _tarjetas.ResumeLayout();
+        _flowTarjetas.SuspendLayout();
+        foreach (var c in _flowTarjetas.Controls.Cast<Control>().ToList()) c.Dispose();
+        _flowTarjetas.Controls.Clear();
+        foreach (var s in visibles) _flowTarjetas.Controls.Add(CrearTarjeta(s));
+        _flowTarjetas.ResumeLayout();
 
         var pend = visibles.Count(s => s.Estado == EstadoSlot.Pendiente);
         _lblTotal.Text = visibles.Count == _slots.Count
@@ -540,7 +814,6 @@ public sealed class FrmPrincipal : Form
         catch (Exception ex) { Error("No se pudo hacer el cambio", ex); }
     }
 
-    /// <summary>Valida, muestra la vista previa y, si el usuario acepta, guarda solo la diferencia.</summary>
     private bool ConfirmarYGuardar(ResultadoAsignacion resultado, string origen)
     {
         var errores = Asignador.Validar(resultado.Slots, _maestros);
@@ -579,7 +852,6 @@ public sealed class FrmPrincipal : Form
         return true;
     }
 
-    // ---------- Disponibilidad de todos los maestros ----------
     private void VerDisponibilidad()
     {
         try
@@ -592,7 +864,6 @@ public sealed class FrmPrincipal : Form
         catch (Exception ex) { Error("No se pudo mostrar la disponibilidad", ex); }
     }
 
-    // ---------- Limpiar ----------
     private void Limpiar()
     {
         if (PeriodoActual is null) return;
@@ -632,4 +903,28 @@ public sealed class FrmPrincipal : Form
 
     private void Error(string titulo, Exception ex) =>
         MessageBox.Show(ex.Message, titulo, MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+    // Clase auxiliar para pintar el color personalizado al pasar el mouse o seleccionar el menú
+    private sealed class MenuColorRenderer : ToolStripProfessionalRenderer
+    {
+        private readonly Color _colorSeleccion;
+        public MenuColorRenderer(Color colorSeleccion) : base(new MenuColorTable(colorSeleccion))
+        {
+            _colorSeleccion = colorSeleccion;
+        }
+    }
+
+    private sealed class MenuColorTable : ProfessionalColorTable
+    {
+        private readonly Color _colorSeleccion;
+        public MenuColorTable(Color colorSeleccion) { _colorSeleccion = colorSeleccion; }
+        public override Color MenuItemSelected => _colorSeleccion;
+        public override Color MenuItemSelectedGradientBegin => _colorSeleccion;
+        public override Color MenuItemSelectedGradientEnd => _colorSeleccion;
+        public override Color MenuItemBorder => _colorSeleccion;
+        public override Color CheckBackground => _colorSeleccion;
+        public override Color ImageMarginGradientBegin => Color.White;
+        public override Color ImageMarginGradientMiddle => Color.White;
+        public override Color ImageMarginGradientEnd => Color.White;
+    }
 }
