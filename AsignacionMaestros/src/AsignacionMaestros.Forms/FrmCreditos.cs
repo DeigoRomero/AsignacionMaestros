@@ -12,7 +12,7 @@ public sealed class FrmCreditos : Form
         ("Alvarez Ibarra Renan", "24212684"),
         ("Esquer Martinez Angie Lizbeth", "24212676"),
         ("Hernandez Mancilla Isis Vanessa", "24212707"),
-        ("Matus Gonzalez Brandon", "24212601"),
+        ("Matus Gonzalez Brandon", "24212704"),
         ("Nieblas Rangel Amira Hazel", "24212698"),
         ("Romero Benitez Diego Javier", "24212677"),
         ("Serna Sauceda Jocelyn", "24212709"),
