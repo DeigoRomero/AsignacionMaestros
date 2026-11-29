@@ -233,7 +233,7 @@ WHERE  IdPeriodo = @per AND (IdMaestro IS NOT NULL OR MotivoPendiente IS NOT NUL
     {
         using var cn = Abrir();
         using var cmd = new SqlCommand(
-            "SELECT MAX(CAST(SUBSTRING(Clave, 4, 10) AS INT)) FROM Maestro WHERE Clave LIKE 'DOC[0-9]%'", cn);
+            "SELECT MAX(TRY_CAST(SUBSTRING(Clave, 4, 10) AS INT)) FROM Maestro WHERE Clave LIKE 'DOC[0-9]%'", cn);
         var res = cmd.ExecuteScalar();
         int sig = (res == null || res == DBNull.Value) ? 1 : Convert.ToInt32(res) + 1;
         return $"DOC{sig:D3}";
@@ -324,7 +324,7 @@ WHERE  IdPeriodo = @per AND (IdMaestro IS NOT NULL OR MotivoPendiente IS NOT NUL
                 SET    IdMaestro = NULL,
                        Estado = 'Pendiente',
                        MotivoPendiente = 'Maestro dado de baja (Inactivo)'
-                WHERE  IdPeriodo = @per AND IdMaestro = @m;",
+                WHERE  IdMaestro = @m;",
                 ("@per", idPeriodo), ("@m", idActual));
             Ejecutar(cn, tx, "EXEC sp_set_session_context @key = N'Origen', @value = NULL");
         }
@@ -358,7 +358,7 @@ WHERE  IdPeriodo = @per AND (IdMaestro IS NOT NULL OR MotivoPendiente IS NOT NUL
                 SET    IdMaestro = NULL,
                        Estado = 'Pendiente',
                        MotivoPendiente = 'Maestro dado de baja (Inactivo)'
-                WHERE  IdPeriodo = @per AND IdMaestro = @m;",
+                WHERE IdMaestro = @m;",
                 ("@per", idPeriodo), ("@m", idMaestro));
             Ejecutar(cn, tx, "EXEC sp_set_session_context @key = N'Origen', @value = NULL");
         }
@@ -373,13 +373,20 @@ WHERE  IdPeriodo = @per AND (IdMaestro IS NOT NULL OR MotivoPendiente IS NOT NUL
 
         Ejecutar(cn, tx, "EXEC sp_set_session_context @key = N'Origen', @value = N'EliminacionDirecta'");
 
+        // 1) Soltar sus slots (el trigger anota esto en la bitácora)
         Ejecutar(cn, tx, @"
-            UPDATE PaqueteMateria
-            SET    IdMaestro = NULL,
-                   Estado = 'Pendiente',
-                   MotivoPendiente = 'Maestro eliminado del catálogo'
-            WHERE  IdMaestro = @id;", ("@id", idMaestro));
+        UPDATE PaqueteMateria
+        SET    IdMaestro = NULL,
+               Estado = 'Pendiente',
+               MotivoPendiente = 'Maestro eliminado del catálogo'
+        WHERE  IdMaestro = @id;", ("@id", idMaestro));
 
+        // 2) La bitácora conserva el historial de los slots, pero ya sin apuntar a este maestro.
+        //    Va después del paso 1, porque ese UPDATE es el que genera filas nuevas.
+        Ejecutar(cn, tx, "UPDATE BitacoraAsignacion SET IdMaestroAnterior = NULL WHERE IdMaestroAnterior = @id;", ("@id", idMaestro));
+        Ejecutar(cn, tx, "UPDATE BitacoraAsignacion SET IdMaestroNuevo = NULL WHERE IdMaestroNuevo = @id;", ("@id", idMaestro));
+
+        // 3) Su disponibilidad y 4) el maestro
         Ejecutar(cn, tx, "DELETE FROM MaestroMateriaBloque WHERE IdMaestro = @id;", ("@id", idMaestro));
         Ejecutar(cn, tx, "DELETE FROM Maestro WHERE IdMaestro = @id;", ("@id", idMaestro));
 

@@ -333,6 +333,8 @@ public sealed class FrmPrincipal : Form
         };
         var subVerMaestros = new ToolStripMenuItem("📋  Ver disponibilidad", null, (_, _) => VerDisponibilidad());
         _menuMaestros.DropDownItems.Add(subVerMaestros);
+        var subGestionar = new ToolStripMenuItem("⚙  Gestionar maestros", null, (_, _) => GestionarMaestros());
+        _menuMaestros.DropDownItems.Add(subGestionar);
         _menuMaestros.MouseEnter += (_, _) => ExpandirMenu();
         _menuMaestros.DropDownClosed += (_, _) => EvaluarCierreMenu();
 
@@ -862,6 +864,21 @@ public sealed class FrmPrincipal : Form
             frm.ShowDialog(this);
         }
         catch (Exception ex) { Error("No se pudo mostrar la disponibilidad", ex); }
+    }
+
+    // ---------- Gestionar maestros (pantalla de Joss) ----------
+    private void GestionarMaestros()
+    {
+        if (PeriodoActual is null) return;
+        try
+        {
+            var materias = _repo.CargarMaterias();
+            var bloques = _repo.CargarBloques();
+            using var frm = new FrmGestionMaestros(_repo, PeriodoActual.Id, PeriodoActual.Clave, materias, bloques);
+            frm.ShowDialog(this);
+            if (frm.HuboCambios) Recargar();
+        }
+        catch (Exception ex) { Error("No se pudo abrir la gestión de maestros", ex); }
     }
 
     private void Limpiar()

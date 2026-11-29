@@ -1,5 +1,5 @@
-﻿using AsignacionMaestros.Forms.Datos;
-
+﻿using System.Globalization;
+using AsignacionMaestros.Forms.Datos;
 namespace AsignacionMaestros.Forms;
 
 public sealed class FrmGestionMaestros : Form
@@ -69,6 +69,11 @@ public sealed class FrmGestionMaestros : Form
         BorderStyle = BorderStyle.FixedSingle,
         Font = new Font("Segoe UI", 9f)
     };
+
+    // Ignora mayúsculas y acentos: "jose" encuentra "José".
+    private static bool Contiene(string texto, string filtro) =>
+        CultureInfo.CurrentCulture.CompareInfo.IndexOf(
+            texto, filtro, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
 
     // Botones
     private readonly Button _btnNuevo = Boton("➕ Nuevo", Color.FromArgb(91, 127, 163));
@@ -260,11 +265,15 @@ public sealed class FrmGestionMaestros : Form
             if (m is null) return;
 
             var resp = MessageBox.Show(
-                $"¿Eliminar DEFINITIVAMENTE a {m.Clave} · {m.Nombre} de la base de datos?\n\nEsta acción no se puede deshacer.",
-                "Eliminación permanente",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning,
-                MessageBoxDefaultButton.Button2);
+    $"¿Eliminar DEFINITIVAMENTE a {m.Clave} · {m.Nombre}?\n\n" +
+    "Sus slots quedarán pendientes y se borrará su disponibilidad. " +
+    "En la bitácora se conservan los movimientos, pero sin su nombre.\n\n" +
+    "Si solo dejó de dar clase, mejor usa «Dar de baja».\n\n" +
+    "Esta acción no se puede deshacer.",
+    "Eliminación permanente",
+    MessageBoxButtons.YesNo,
+    MessageBoxIcon.Warning,
+    MessageBoxDefaultButton.Button2);
 
             if (resp != DialogResult.Yes) return;
 
@@ -277,7 +286,7 @@ public sealed class FrmGestionMaestros : Form
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "No se pudo eliminar (revisa si tiene historial en bitácora)", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(ex.Message, "No se pudo eliminar", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         };
 
@@ -308,11 +317,9 @@ public sealed class FrmGestionMaestros : Form
         int filtroEst = _cmbEstadoFiltro.SelectedIndex; // 0=Todos, 1=Activos, 2=Inactivos
 
         var filtrados = _todos.Where(m =>
-            (filtroEst == 0 || (filtroEst == 1 && m.Activo) || (filtroEst == 2 && !m.Activo)) &&
-            (string.IsNullOrEmpty(q) ||
-             m.Clave.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-             m.Nombre.Contains(q, StringComparison.OrdinalIgnoreCase))
-        ).ToList();
+    (filtroEst == 0 || (filtroEst == 1 && m.Activo) || (filtroEst == 2 && !m.Activo)) &&
+    (string.IsNullOrEmpty(q) || Contiene(m.Clave, q) || Contiene(m.Nombre, q))
+).ToList();
 
         _cargandoUI = true;
         _dgvMaestros.Rows.Clear();
@@ -381,10 +388,8 @@ public sealed class FrmGestionMaestros : Form
     {
         string filtroMat = _txtFiltrarMateria.Text.Trim();
         var mats = string.IsNullOrEmpty(filtroMat)
-            ? _materias
-            : _materias.Where(x =>
-                x.Clave.Contains(filtroMat, StringComparison.OrdinalIgnoreCase) ||
-                x.Nombre.Contains(filtroMat, StringComparison.OrdinalIgnoreCase)).ToList();
+    ? _materias
+    : _materias.Where(x => Contiene(x.Clave, filtroMat) || Contiene(x.Nombre, filtroMat)).ToList();
 
         _cargandoUI = true;
         _dgvMatriz.Rows.Clear();
