@@ -44,6 +44,7 @@ public sealed class FrmPrincipal : Form
     // Botones de la barra lateral
     private readonly Button _btnVerMaestros = BotonLateral("👤  Ver maestros");
     private readonly Button _btnEditar = BotonLateral("✏  Editar registro");
+    private readonly Button _btnGestionMaestros = BotonLateral("🧑‍🏫  Gestionar maestros");
 
     // Totales
     private readonly Label _lblTotal = Cifra();
@@ -94,6 +95,7 @@ public sealed class FrmPrincipal : Form
         };
         lateral.Controls.Add(_btnVerMaestros);
         lateral.Controls.Add(_btnEditar);
+        lateral.Controls.Add(_btnGestionMaestros);
 
         // ----- Parte superior: botones + dos filas fijas de filtros -----
         var botones = new FlowLayoutPanel
@@ -177,6 +179,7 @@ public sealed class FrmPrincipal : Form
         _btnCambiar.Click += (_, _) => CambiarManual();
         _btnEditar.Click += (_, _) => CambiarManual();
         _btnVerMaestros.Click += (_, _) => VerDisponibilidad();
+        _btnGestionMaestros.Click += (_, _) => GestionarMaestros();
         _btnLimpiar.Click += (_, _) => Limpiar();
     }
 
@@ -590,6 +593,22 @@ public sealed class FrmPrincipal : Form
             frm.ShowDialog(this);
         }
         catch (Exception ex) { Error("No se pudo mostrar la disponibilidad", ex); }
+    }
+    
+
+    // ---------- Gestionar Maestros ----------
+    private void GestionarMaestros()
+    {
+        if (PeriodoActual is null) return;
+        try
+        {
+            var materias = _repo.CargarMaterias();
+            var bloques = _repo.CargarBloques();
+            using var frm = new FrmGestionMaestros(_repo, PeriodoActual.Id, PeriodoActual.Clave, materias, bloques);
+            frm.ShowDialog(this);
+            if (frm.HuboCambios) Recargar();
+        }
+        catch (Exception ex) { Error("No se pudo abrir la gestión de maestros", ex); }
     }
 
     // ---------- Limpiar ----------
