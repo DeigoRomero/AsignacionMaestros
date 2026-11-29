@@ -76,6 +76,8 @@ public sealed class FrmPrincipal : Form
     private ToolStripMenuItem _menuMaestros = null!;
     private ToolStripMenuItem _menuRegistros = null!;
 
+    private ToolStripMenuItem _menuCreditos = null!;
+
     // ---------- Controles de Periodo y Filtros ----------
     private readonly ComboBox _cmbPeriodo = CrearComboFiltro(155);
     private readonly ComboBox _cmbFiltroMaestro = CrearComboFiltro(225);
@@ -270,6 +272,8 @@ public sealed class FrmPrincipal : Form
 
         string textoMaestros = mostrarTexto ? "👤  Maestros  ▾" : "👤";
         string textoRegistros = mostrarTexto ? "✏  Registros  ▾" : "✏";
+        string textoCreditos = mostrarTexto ? "ℹ  Créditos" : "ℹ";
+        if (_menuCreditos.Text != textoCreditos) _menuCreditos.Text = textoCreditos;
         if (_menuMaestros.Text != textoMaestros) _menuMaestros.Text = textoMaestros;
         if (_menuRegistros.Text != textoRegistros) _menuRegistros.Text = textoRegistros;
         _menuLateral.ResumeLayout(false);
@@ -360,9 +364,21 @@ public sealed class FrmPrincipal : Form
         _menuRegistros.DropDownItems.Add(subReiniciarTodo);
         _menuRegistros.MouseEnter += (_, _) => ExpandirMenu();
         _menuRegistros.DropDownClosed += (_, _) => EvaluarCierreMenu();
-
+        _menuCreditos = new ToolStripMenuItem("ℹ")
+        {
+            AutoSize = false,
+            Size = new Size(44, 42),
+            BackColor = Color.Transparent,
+            ForeColor = ColTexto,
+            Margin = new Padding(0, 15, 0, 15),
+            TextAlign = ContentAlignment.MiddleLeft,
+            Alignment = ToolStripItemAlignment.Right,   // en un menú vertical, queda hasta abajo
+        };
+        _menuCreditos.Click += (_, _) => MostrarCreditos();
+        _menuCreditos.MouseEnter += (_, _) => ExpandirMenu();
         _menuLateral.Items.Add(_menuMaestros);
         _menuLateral.Items.Add(_menuRegistros);
+        _menuLateral.Items.Add(_menuCreditos);
     }
 
     private void ConfigurarPanelBotones()
@@ -896,6 +912,13 @@ public sealed class FrmPrincipal : Form
             frm.ShowDialog(this);
         }
         catch (Exception ex) { Error("No se pudo abrir la bitácora", ex); }
+    }
+    // ---------- Créditos ----------
+    private void MostrarCreditos()
+    {
+        using var frm = new FrmCreditos();
+        frm.ShowDialog(this);
+        EvaluarCierreMenu();   // el menú se vuelve a cerrar si el mouse ya no está encima
     }
 
     // ---------- Carga por maestro ----------
