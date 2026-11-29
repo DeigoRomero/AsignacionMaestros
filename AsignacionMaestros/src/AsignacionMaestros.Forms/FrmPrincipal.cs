@@ -350,6 +350,12 @@ public sealed class FrmPrincipal : Form
         var subEditarRegistro = new ToolStripMenuItem("🔄  Editar registro seleccionado", null, (_, _) => CambiarManual());
         var subReiniciarTodo = new ToolStripMenuItem("🗑  Reiniciar periodo", null, (_, _) => Limpiar());
         _menuRegistros.DropDownItems.Add(subEditarRegistro);
+        var subBitacora = new ToolStripMenuItem("📜  Ver bitácora", null, (_, _) => VerBitacora());
+        _menuRegistros.DropDownItems.Add(subBitacora);
+        var subCarga = new ToolStripMenuItem("📊  Carga por maestro", null, (_, _) => VerCarga());
+        _menuMaestros.DropDownItems.Add(subCarga);
+        var subHorario = new ToolStripMenuItem("🗓  Horario por maestro", null, (_, _) => VerHorarioMaestro());
+        _menuMaestros.DropDownItems.Add(subHorario);
         _menuRegistros.DropDownItems.Add(new ToolStripSeparator());
         _menuRegistros.DropDownItems.Add(subReiniciarTodo);
         _menuRegistros.MouseEnter += (_, _) => ExpandirMenu();
@@ -879,6 +885,40 @@ public sealed class FrmPrincipal : Form
             if (frm.HuboCambios) Recargar();
         }
         catch (Exception ex) { Error("No se pudo abrir la gestión de maestros", ex); }
+    }
+    // ---------- Bitácora de cambios ----------
+    private void VerBitacora()
+    {
+        if (PeriodoActual is null) return;
+        try
+        {
+            using var frm = new FrmBitacora(new RepositorioBitacora(Configuracion.CadenaConexion), PeriodoActual.Id, PeriodoActual.Clave);
+            frm.ShowDialog(this);
+        }
+        catch (Exception ex) { Error("No se pudo abrir la bitácora", ex); }
+    }
+
+    // ---------- Carga por maestro ----------
+    private void VerCarga()
+    {
+        if (PeriodoActual is null) return;
+        using var frm = new FrmCarga(_maestros, _slots, PeriodoActual.Clave);
+        frm.ShowDialog(this);
+    }
+
+    // ---------- Horario por maestro ----------
+    private void VerHorarioMaestro()
+    {
+        if (PeriodoActual is null) return;
+        try
+        {
+            var bloques = _repo.CargarBloques();
+            using var frm = new FrmHorarioMaestro(
+                new RepositorioHorario(Configuracion.CadenaConexion), _maestros, bloques,
+                PeriodoActual.Id, PeriodoActual.Clave);
+            frm.ShowDialog(this);
+        }
+        catch (Exception ex) { Error("No se pudo abrir el horario", ex); }
     }
 
     private void Limpiar()
